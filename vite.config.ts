@@ -5,7 +5,7 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
-  return {base: '/PLATAFORMA-ESTADISTICA-PROMSA-RIS-SI/',
+  return {base: '/PLATAFORMA-ESTAD-STICA---PROMSA-RIS-SI/',
     plugins: [
       react(),
       tailwindcss(),
