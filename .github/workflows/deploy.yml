@@ -33,6 +33,23 @@ jobs:
       - name: Build Vite application
         run: bun run build
 
+      - name: Verify production build output
+        shell: bash
+        run: |
+          test -s dist/index.html
+          if grep -q '/src/main.tsx' dist/index.html; then
+            echo "ERROR: dist/index.html still points to the TypeScript source."
+            cat dist/index.html
+            exit 1
+          fi
+          if ! grep -Eq 'assets/[^"]+\\.js' dist/index.html; then
+            echo "ERROR: No compiled JavaScript bundle was found in dist/index.html."
+            cat dist/index.html
+            exit 1
+          fi
+          echo "Compiled entry point verified:"
+          grep -Eo '(src|href)="[^"]+"' dist/index.html
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
