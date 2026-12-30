@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Documento marcador de rol de administrador autorizado.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 180 },
+        "grantedAt": { "type": "string", "format": "date-time" },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["uid", "email", "grantedAt", "grantedBy"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil de usuario autenticado en la plataforma PROMSA RIS SI.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 180 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["admin", "consulta"] },
+        "active": { "type": "boolean" },
+        "area": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "Territory": {
+      "title": "Territory",
+      "description": "Catálogo maestro de establecimientos de salud (IPRESS) de la provincia de San Ignacio.",
+      "type": "object",
+      "properties": {
+        "renipressCode": { "type": "string", "minLength": 1, "maxLength": 20, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provincia": { "type": "string", "enum": ["SAN IGNACIO"] },
+        "distrito": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "microred": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "establecimiento": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "categoria": { "type": "string", "enum": ["I-1", "I-2", "I-3", "I-4", "II-1", "II-2", "S/C"] },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["renipressCode", "provincia", "distrito", "microred", "establecimiento", "categoria", "active", "updatedAt", "updatedBy"]
+    },
+    "PromsaRecord": {
+      "title": "PromsaRecord",
+      "description": "Registro estadístico del Reporte Analítico PROMSA exclusivo de San Ignacio.",
+      "type": "object",
+      "properties": {
+        "anio": { "type": "integer" },
+        "mes": { "type": "integer" },
+        "periodoKey": { "type": "string", "minLength": 6, "maxLength": 7, "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "provincia": { "type": "string", "enum": ["SAN IGNACIO"] },
+        "distrito": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "microred": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "establecimiento": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "renipressCode": { "type": "string", "maxLength": 20 },
+        "categoriaReporte": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "actividad": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "intervencion": { "type": "string", "maxLength": 200 },
+        "indicador": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "valor": { "type": "number" },
+        "meta": { "type": "number" },
+        "sourceBatchId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordHash": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "extractedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["anio", "mes", "periodoKey", "provincia", "distrito", "microred", "establecimiento", "categoriaReporte", "actividad", "indicador", "valor", "sourceBatchId", "recordHash", "extractedAt", "updatedAt", "createdBy"]
+    },
+    "BudgetRecord": {
+      "title": "BudgetRecord",
+      "description": "Registro de seguimiento de Programas Presupuestales PROMSA exclusivo de San Ignacio.",
+      "type": "object",
+      "properties": {
+        "anio": { "type": "integer" },
+        "mes": { "type": "integer" },
+        "periodoKey": { "type": "string", "minLength": 6, "maxLength": 7, "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "provincia": { "type": "string", "enum": ["SAN IGNACIO"] },
+        "distrito": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "microred": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "establecimiento": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "renipressCode": { "type": "string", "maxLength": 20 },
+        "programaCodigo": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "programaNombre": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "productoCodigo": { "type": "string", "maxLength": 24 },
+        "productoNombre": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "actividadCodigo": { "type": "string", "maxLength": 24 },
+        "actividadNombre": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "indicadorNombre": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "metaProgramada": { "type": "number" },
+        "metaEjecutada": { "type": "number" },
+        "sourceBatchId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordHash": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "extractedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["anio", "mes", "periodoKey", "provincia", "distrito", "microred", "establecimiento", "programaCodigo", "programaNombre", "productoNombre", "actividadNombre", "indicadorNombre", "metaProgramada", "metaEjecutada", "sourceBatchId", "recordHash", "extractedAt", "updatedAt", "createdBy"]
+    },
+    "ImportBatch": {
+      "title": "ImportBatch",
+      "description": "Lote auditado de importación de archivos Excel/CSV o extracción SIR.",
+      "type": "object",
+      "properties": {
+        "tipo": { "type": "string", "enum": ["analitico", "presupuestal", "establecimientos"] },
+        "nombreArchivo": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "origen": { "type": "string", "enum": ["excel_csv", "sir_api"] },
+        "totalFilas": { "type": "integer" },
+        "filasSanIgnacio": { "type": "integer" },
+        "filasDescartadasOtrasProvincias": { "type": "integer" },
+        "filasValidas": { "type": "integer" },
+        "filasObservadas": { "type": "integer" },
+        "filasDuplicadas": { "type": "integer" },
+        "porcentajeCalidad": { "type": "number" },
+        "estado": { "type": "string", "enum": ["completado", "con_observaciones", "fallido"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 180 }
+      },
+      "required": ["tipo", "nombreArchivo", "origen", "totalFilas", "filasSanIgnacio", "filasDescartadasOtrasProvincias", "filasValidas", "filasObservadas", "filasDuplicadas", "porcentajeCalidad", "estado", "createdAt", "createdBy"]
+    },
+    "QualityAudit": {
+      "title": "QualityAudit",
+      "description": "Ejecución histórica de control de calidad estadístico.",
+      "type": "object",
+      "properties": {
+        "batchId": { "type": "string", "maxLength": 128 },
+        "alcance": { "type": "string", "enum": ["analitico", "presupuestal", "completo"] },
+        "registrosProcesados": { "type": "integer" },
+        "registrosValidos": { "type": "integer" },
+        "registrosObservados": { "type": "integer" },
+        "registrosDuplicados": { "type": "integer" },
+        "erroresPendientes": { "type": "integer" },
+        "porcentajeCalidad": { "type": "number" },
+        "resumen": { "type": "string", "maxLength": 500 },
+        "executedAt": { "type": "string", "format": "date-time" },
+        "executedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["alcance", "registrosProcesados", "registrosValidos", "registrosObservados", "registrosDuplicados", "erroresPendientes", "porcentajeCalidad", "executedAt", "executedBy"]
+    },
+    "QualityObservation": {
+      "title": "QualityObservation",
+      "description": "Observación individual de calidad con trazabilidad de corrección sin alterar registros originales.",
+      "type": "object",
+      "properties": {
+        "auditId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "batchId": { "type": "string", "maxLength": 128 },
+        "origen": { "type": "string", "enum": ["analitico", "presupuestal"] },
+        "filaReferencia": { "type": "string", "maxLength": 64 },
+        "establecimiento": { "type": "string", "maxLength": 160 },
+        "distrito": { "type": "string", "maxLength": 80 },
+        "tipoObservacion": { "type": "string", "enum": ["duplicado", "campo_vacio", "fecha_invalida", "codigo_invalido", "establecimiento_no_reconocido", "inconsistencia", "otra_provincia_descartada"] },
+        "severidad": { "type": "string", "enum": ["alta", "media", "baja"] },
+        "campo": { "type": "string", "maxLength": 80 },
+        "valorOriginal": { "type": "string", "maxLength": 240 },
+        "detalle": { "type": "string", "maxLength": 360 },
+        "estado": { "type": "string", "enum": ["pendiente", "resuelto", "descartado"] },
+        "notaResolucion": { "type": "string", "maxLength": 360 },
+        "resolvedBy": { "type": "string", "maxLength": 128 },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["auditId", "origen", "tipoObservacion", "severidad", "campo", "detalle", "estado", "createdAt", "createdBy"]
+    },
+    "SyncLog": {
+      "title": "SyncLog",
+      "description": "Registro de intentos de sincronización automática o manual con fuentes SIR DIRESA Cajamarca.",
+      "type": "object",
+      "properties": {
+        "fuente": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "tipoDisparo": { "type": "string", "enum": ["automatico", "manual"] },
+        "estado": { "type": "string", "enum": ["conectado", "requiere_autenticacion", "sin_api_publica", "error"] },
+        "httpStatus": { "type": "integer" },
+        "mensaje": { "type": "string", "maxLength": 500 },
+        "registrosExtraidos": { "type": "integer" },
+        "executedAt": { "type": "string", "format": "date-time" },
+        "executedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["fuente", "tipoDisparo", "estado", "mensaje", "registrosExtraidos", "executedAt", "executedBy"]
+    },
+    "DataSource": {
+      "title": "DataSource",
+      "description": "Configuración de fuentes de datos autorizadas del SIR DIRESA Cajamarca y tareas programadas.",
+      "type": "object",
+      "properties": {
+        "nombre": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "url": { "type": "string", "minLength": 8, "maxLength": 360 },
+        "tipo": { "type": "string", "enum": ["analitico", "presupuestal", "asistente"] },
+        "habilitada": { "type": "boolean" },
+        "requiereAutenticacion": { "type": "boolean" },
+        "cronProgramado": { "type": "string", "maxLength": 64 },
+        "ultimoEstado": { "type": "string", "maxLength": 80 },
+        "ultimaRevision": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["nombre", "url", "tipo", "habilitada", "requiereAutenticacion", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Administradores autorizados de la plataforma RIS San Ignacio."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfiles de usuario con aislamiento de correo electrónico (PII)."
+    },
+    "/territories/{territoryId}": {
+      "schema": { "$ref": "#/entities/Territory" },
+      "description": "Catálogo territorial oficial de San Ignacio (distritos, microrredes e IPRESS)."
+    },
+    "/promsa_records/{recordId}": {
+      "schema": { "$ref": "#/entities/PromsaRecord" },
+      "description": "Registros del Reporte Analítico PROMSA filtrados exclusivamente a San Ignacio."
+    },
+    "/budget_records/{recordId}": {
+      "schema": { "$ref": "#/entities/BudgetRecord" },
+      "description": "Registros de Programas Presupuestales filtrados exclusivamente a San Ignacio."
+    },
+    "/import_batches/{batchId}": {
+      "schema": { "$ref": "#/entities/ImportBatch" },
+      "description": "Historial de lotes importados o sincronizados."
+    },
+    "/quality_audits/{auditId}": {
+      "schema": { "$ref": "#/entities/QualityAudit" },
+      "description": "Historial de auditorías de control de calidad."
+    },
+    "/quality_observations/{observationId}": {
+      "schema": { "$ref": "#/entities/QualityObservation" },
+      "description": "Observaciones individuales de calidad con trazabilidad."
+    },
+    "/sync_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SyncLog" },
+      "description": "Bitácora de sincronizaciones automáticas y manuales."
+    },
+    "/data_sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/DataSource" },
+      "description": "Configuración de fuentes oficiales SIR DIRESA Cajamarca y horarios de ejecución."
+    }
+  }
+}

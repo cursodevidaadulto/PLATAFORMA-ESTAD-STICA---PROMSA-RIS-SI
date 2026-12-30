@@ -1,0 +1,6 @@
+{
+  "name": "PLATAFORMA ESTADÍSTICA - PROMSA RIS SI",
+  "description": "Sistema de información estadística, control de calidad y seguimiento de programas presupuestales de Promoción de la Salud exclusivo para la Red Integrada de Salud San Ignacio – Cajamarca.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,349 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'cursodevidaadulto@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidPeriodo(p) {
+      return p is string && p.size() >= 6 && p.size() <= 7 && p.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    function isValidTimestampString(s) {
+      return s is string && s.size() >= 10 && s.size() <= 40;
+    }
+
+    function isNonEmptyString(s, maxLen) {
+      return s is string && s.size() >= 1 && s.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, key) {
+      return !(key in data) || data[key] is number;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt', 'grantedBy'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt', 'grantedBy'])
+        && isValidId(data.uid)
+        && isNonEmptyString(data.email, 180)
+        && isValidTimestampString(data.grantedAt)
+        && isNonEmptyString(data.grantedBy, 128);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'active', 'area', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isNonEmptyString(data.email, 180)
+        && isNonEmptyString(data.displayName, 120)
+        && isOptionalString(data, 'photoURL', 500)
+        && isOptionalString(data, 'area', 120)
+        && data.role in ['admin', 'consulta']
+        && data.active is bool
+        && isValidTimestampString(data.createdAt)
+        && isValidTimestampString(data.updatedAt);
+    }
+
+    function isValidTerritory(data) {
+      return data.keys().hasAll(['renipressCode', 'provincia', 'distrito', 'microred', 'establecimiento', 'categoria', 'active', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['renipressCode', 'provincia', 'distrito', 'microred', 'establecimiento', 'categoria', 'active', 'updatedAt', 'updatedBy'])
+        && isValidId(data.renipressCode)
+        && data.renipressCode.size() <= 20
+        && data.provincia == 'SAN IGNACIO'
+        && isNonEmptyString(data.distrito, 80)
+        && isNonEmptyString(data.microred, 100)
+        && isNonEmptyString(data.establecimiento, 160)
+        && data.categoria in ['I-1', 'I-2', 'I-3', 'I-4', 'II-1', 'II-2', 'S/C']
+        && data.active is bool
+        && isValidTimestampString(data.updatedAt)
+        && isNonEmptyString(data.updatedBy, 128);
+    }
+
+    function isValidPromsaRecord(data) {
+      return data.keys().hasAll(['anio', 'mes', 'periodoKey', 'provincia', 'distrito', 'microred', 'establecimiento', 'categoriaReporte', 'actividad', 'indicador', 'valor', 'sourceBatchId', 'recordHash', 'extractedAt', 'updatedAt', 'createdBy'])
+        && data.keys().hasOnly(['anio', 'mes', 'periodoKey', 'provincia', 'distrito', 'microred', 'establecimiento', 'renipressCode', 'categoriaReporte', 'actividad', 'intervencion', 'indicador', 'valor', 'meta', 'sourceBatchId', 'recordHash', 'extractedAt', 'updatedAt', 'createdBy'])
+        && data.anio is int && data.anio >= 2015 && data.anio <= 2035
+        && data.mes is int && data.mes >= 1 && data.mes <= 12
+        && isValidPeriodo(data.periodoKey)
+        && data.provincia == 'SAN IGNACIO'
+        && isNonEmptyString(data.distrito, 80)
+        && isNonEmptyString(data.microred, 100)
+        && isNonEmptyString(data.establecimiento, 160)
+        && isOptionalString(data, 'renipressCode', 20)
+        && isNonEmptyString(data.categoriaReporte, 120)
+        && isNonEmptyString(data.actividad, 200)
+        && isOptionalString(data, 'intervencion', 200)
+        && isNonEmptyString(data.indicador, 240)
+        && data.valor is number && data.valor >= 0
+        && isOptionalNumber(data, 'meta')
+        && isValidId(data.sourceBatchId)
+        && isNonEmptyString(data.recordHash, 128)
+        && isValidTimestampString(data.extractedAt)
+        && isValidTimestampString(data.updatedAt)
+        && isNonEmptyString(data.createdBy, 128);
+    }
+
+    function isValidBudgetRecord(data) {
+      return data.keys().hasAll(['anio', 'mes', 'periodoKey', 'provincia', 'distrito', 'microred', 'establecimiento', 'programaCodigo', 'programaNombre', 'productoNombre', 'actividadNombre', 'indicadorNombre', 'metaProgramada', 'metaEjecutada', 'sourceBatchId', 'recordHash', 'extractedAt', 'updatedAt', 'createdBy'])
+        && data.keys().hasOnly(['anio', 'mes', 'periodoKey', 'provincia', 'distrito', 'microred', 'establecimiento', 'renipressCode', 'programaCodigo', 'programaNombre', 'productoCodigo', 'productoNombre', 'actividadCodigo', 'actividadNombre', 'indicadorNombre', 'metaProgramada', 'metaEjecutada', 'sourceBatchId', 'recordHash', 'extractedAt', 'updatedAt', 'createdBy'])
+        && data.anio is int && data.anio >= 2015 && data.anio <= 2035
+        && data.mes is int && data.mes >= 1 && data.mes <= 12
+        && isValidPeriodo(data.periodoKey)
+        && data.provincia == 'SAN IGNACIO'
+        && isNonEmptyString(data.distrito, 80)
+        && isNonEmptyString(data.microred, 100)
+        && isNonEmptyString(data.establecimiento, 160)
+        && isOptionalString(data, 'renipressCode', 20)
+        && isNonEmptyString(data.programaCodigo, 20)
+        && isNonEmptyString(data.programaNombre, 160)
+        && isOptionalString(data, 'productoCodigo', 24)
+        && isNonEmptyString(data.productoNombre, 220)
+        && isOptionalString(data, 'actividadCodigo', 24)
+        && isNonEmptyString(data.actividadNombre, 220)
+        && isNonEmptyString(data.indicadorNombre, 240)
+        && data.metaProgramada is number && data.metaProgramada >= 0
+        && data.metaEjecutada is number && data.metaEjecutada >= 0
+        && isValidId(data.sourceBatchId)
+        && isNonEmptyString(data.recordHash, 128)
+        && isValidTimestampString(data.extractedAt)
+        && isValidTimestampString(data.updatedAt)
+        && isNonEmptyString(data.createdBy, 128);
+    }
+
+    function isValidImportBatch(data) {
+      return data.keys().hasAll(['tipo', 'nombreArchivo', 'origen', 'totalFilas', 'filasSanIgnacio', 'filasDescartadasOtrasProvincias', 'filasValidas', 'filasObservadas', 'filasDuplicadas', 'porcentajeCalidad', 'estado', 'createdAt', 'createdBy'])
+        && data.keys().hasOnly(['tipo', 'nombreArchivo', 'origen', 'totalFilas', 'filasSanIgnacio', 'filasDescartadasOtrasProvincias', 'filasValidas', 'filasObservadas', 'filasDuplicadas', 'porcentajeCalidad', 'estado', 'createdAt', 'createdBy', 'createdByEmail'])
+        && data.tipo in ['analitico', 'presupuestal', 'establecimientos']
+        && isNonEmptyString(data.nombreArchivo, 220)
+        && data.origen in ['excel_csv', 'sir_api']
+        && data.totalFilas is int && data.totalFilas >= 0
+        && data.filasSanIgnacio is int && data.filasSanIgnacio >= 0
+        && data.filasDescartadasOtrasProvincias is int && data.filasDescartadasOtrasProvincias >= 0
+        && data.filasValidas is int && data.filasValidas >= 0
+        && data.filasObservadas is int && data.filasObservadas >= 0
+        && data.filasDuplicadas is int && data.filasDuplicadas >= 0
+        && data.porcentajeCalidad is number && data.porcentajeCalidad >= 0 && data.porcentajeCalidad <= 100
+        && data.estado in ['completado', 'con_observaciones', 'fallido']
+        && isValidTimestampString(data.createdAt)
+        && isNonEmptyString(data.createdBy, 128)
+        && isOptionalString(data, 'createdByEmail', 180);
+    }
+
+    function isValidQualityAudit(data) {
+      return data.keys().hasAll(['alcance', 'registrosProcesados', 'registrosValidos', 'registrosObservados', 'registrosDuplicados', 'erroresPendientes', 'porcentajeCalidad', 'executedAt', 'executedBy'])
+        && data.keys().hasOnly(['batchId', 'alcance', 'registrosProcesados', 'registrosValidos', 'registrosObservados', 'registrosDuplicados', 'erroresPendientes', 'porcentajeCalidad', 'resumen', 'executedAt', 'executedBy'])
+        && isOptionalString(data, 'batchId', 128)
+        && data.alcance in ['analitico', 'presupuestal', 'completo']
+        && data.registrosProcesados is int && data.registrosProcesados >= 0
+        && data.registrosValidos is int && data.registrosValidos >= 0
+        && data.registrosObservados is int && data.registrosObservados >= 0
+        && data.registrosDuplicados is int && data.registrosDuplicados >= 0
+        && data.erroresPendientes is int && data.erroresPendientes >= 0
+        && data.porcentajeCalidad is number && data.porcentajeCalidad >= 0 && data.porcentajeCalidad <= 100
+        && isOptionalString(data, 'resumen', 500)
+        && isValidTimestampString(data.executedAt)
+        && isNonEmptyString(data.executedBy, 128);
+    }
+
+    function isValidQualityObservation(data) {
+      return data.keys().hasAll(['auditId', 'origen', 'tipoObservacion', 'severidad', 'campo', 'detalle', 'estado', 'createdAt', 'createdBy'])
+        && data.keys().hasOnly(['auditId', 'batchId', 'origen', 'filaReferencia', 'establecimiento', 'distrito', 'tipoObservacion', 'severidad', 'campo', 'valorOriginal', 'detalle', 'estado', 'notaResolucion', 'resolvedBy', 'resolvedAt', 'createdAt', 'createdBy'])
+        && isValidId(data.auditId)
+        && isOptionalString(data, 'batchId', 128)
+        && data.origen in ['analitico', 'presupuestal']
+        && isOptionalString(data, 'filaReferencia', 64)
+        && isOptionalString(data, 'establecimiento', 160)
+        && isOptionalString(data, 'distrito', 80)
+        && data.tipoObservacion in ['duplicado', 'campo_vacio', 'fecha_invalida', 'codigo_invalido', 'establecimiento_no_reconocido', 'inconsistencia', 'otra_provincia_descartada']
+        && data.severidad in ['alta', 'media', 'baja']
+        && isNonEmptyString(data.campo, 80)
+        && isOptionalString(data, 'valorOriginal', 240)
+        && isNonEmptyString(data.detalle, 360)
+        && data.estado in ['pendiente', 'resuelto', 'descartado']
+        && isOptionalString(data, 'notaResolucion', 360)
+        && isOptionalString(data, 'resolvedBy', 128)
+        && isOptionalString(data, 'resolvedAt', 40)
+        && isValidTimestampString(data.createdAt)
+        && isNonEmptyString(data.createdBy, 128);
+    }
+
+    function isValidSyncLog(data) {
+      return data.keys().hasAll(['fuente', 'tipoDisparo', 'estado', 'mensaje', 'registrosExtraidos', 'executedAt', 'executedBy'])
+        && data.keys().hasOnly(['fuente', 'tipoDisparo', 'estado', 'httpStatus', 'mensaje', 'registrosExtraidos', 'executedAt', 'executedBy'])
+        && isNonEmptyString(data.fuente, 160)
+        && data.tipoDisparo in ['automatico', 'manual']
+        && data.estado in ['conectado', 'requiere_autenticacion', 'sin_api_publica', 'error']
+        && (!('httpStatus' in data) || (data.httpStatus is int && data.httpStatus >= 0 && data.httpStatus <= 599))
+        && isNonEmptyString(data.mensaje, 500)
+        && data.registrosExtraidos is int && data.registrosExtraidos >= 0
+        && isValidTimestampString(data.executedAt)
+        && isNonEmptyString(data.executedBy, 128);
+    }
+
+    function isValidDataSource(data) {
+      return data.keys().hasAll(['nombre', 'url', 'tipo', 'habilitada', 'requiereAutenticacion', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['nombre', 'url', 'tipo', 'habilitada', 'requiereAutenticacion', 'cronProgramado', 'ultimoEstado', 'ultimaRevision', 'updatedAt', 'updatedBy'])
+        && isNonEmptyString(data.nombre, 160)
+        && isNonEmptyString(data.url, 360)
+        && data.url.matches('^https://.*')
+        && data.tipo in ['analitico', 'presupuestal', 'asistente']
+        && data.habilitada is bool
+        && data.requiereAutenticacion is bool
+        && isOptionalString(data, 'cronProgramado', 64)
+        && isOptionalString(data, 'ultimoEstado', 80)
+        && isOptionalString(data, 'ultimaRevision', 40)
+        && isValidTimestampString(data.updatedAt)
+        && isNonEmptyString(data.updatedBy, 128);
+    }
+
+    // 4. Collection Rules
+
+    // Health check document for startup testConnection()
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Admins registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() && isValidAdminRole(incoming()) && incoming().uid == userId && incoming().grantedBy == request.auth.uid;
+      allow update: if isValidId(userId) && isAdmin() && isValidAdminRole(incoming()) && incoming().uid == existing().uid;
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // Users profiles (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isSignedIn() && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && (
+          (isOwner(userId) && incoming().email == request.auth.token.email && incoming().role == 'consulta' && incoming().active == true)
+          || isAdmin()
+        );
+      allow update: if isValidId(userId) && isValidUserProfile(incoming()) && (
+        (isOwner(userId) && incoming().uid == existing().uid && incoming().email == existing().email && incoming().role == existing().role && incoming().active == existing().active && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'area', 'updatedAt']))
+        || (isAdmin() && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'area', 'role', 'active', 'updatedAt']))
+      );
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // Territorial master catalog (San Ignacio only)
+    match /territories/{territoryId} {
+      allow get: if isValidId(territoryId) && isSignedIn() && existing().provincia == 'SAN IGNACIO';
+      allow list: if isSignedIn() && resource.data.provincia == 'SAN IGNACIO';
+      allow create: if isValidId(territoryId) && isAdmin() && isValidTerritory(incoming()) && incoming().updatedBy == request.auth.uid;
+      allow update: if isValidId(territoryId) && isAdmin() && isValidTerritory(incoming()) && incoming().updatedBy == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['distrito', 'microred', 'establecimiento', 'categoria', 'active', 'updatedAt', 'updatedBy']);
+      allow delete: if isValidId(territoryId) && isAdmin();
+    }
+
+    // Analytical Report PROMSA records (San Ignacio only)
+    match /promsa_records/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && existing().provincia == 'SAN IGNACIO';
+      allow list: if isSignedIn() && resource.data.provincia == 'SAN IGNACIO';
+      allow create: if isValidId(recordId) && isAdmin() && isValidPromsaRecord(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isValidId(recordId) && isAdmin() && isValidPromsaRecord(incoming()) && incoming().createdBy == existing().createdBy && incoming().extractedAt == existing().extractedAt && incoming().diff(existing()).affectedKeys().hasOnly(['valor', 'meta', 'intervencion', 'updatedAt']);
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    // Budget Programs tracking records (San Ignacio only)
+    match /budget_records/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && existing().provincia == 'SAN IGNACIO';
+      allow list: if isSignedIn() && resource.data.provincia == 'SAN IGNACIO';
+      allow create: if isValidId(recordId) && isAdmin() && isValidBudgetRecord(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isValidId(recordId) && isAdmin() && isValidBudgetRecord(incoming()) && incoming().createdBy == existing().createdBy && incoming().extractedAt == existing().extractedAt && incoming().diff(existing()).affectedKeys().hasOnly(['metaProgramada', 'metaEjecutada', 'updatedAt']);
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    // Import batches audit trail
+    match /import_batches/{batchId} {
+      allow get: if isValidId(batchId) && isSignedIn() && existing().estado in ['completado', 'con_observaciones', 'fallido'];
+      allow list: if isSignedIn() && resource.data.estado in ['completado', 'con_observaciones', 'fallido'];
+      allow create: if isValidId(batchId) && isAdmin() && isValidImportBatch(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isValidId(batchId) && isAdmin() && isValidImportBatch(incoming()) && incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['estado', 'filasValidas', 'filasObservadas', 'porcentajeCalidad']);
+      allow delete: if isValidId(batchId) && isAdmin();
+    }
+
+    // Quality Audits history
+    match /quality_audits/{auditId} {
+      allow get: if isValidId(auditId) && isSignedIn() && existing().alcance in ['analitico', 'presupuestal', 'completo'];
+      allow list: if isSignedIn() && resource.data.alcance in ['analitico', 'presupuestal', 'completo'];
+      allow create: if isValidId(auditId) && isAdmin() && isValidQualityAudit(incoming()) && incoming().executedBy == request.auth.uid;
+      allow update: if isValidId(auditId) && isAdmin() && isValidQualityAudit(incoming()) && incoming().executedBy == existing().executedBy && incoming().executedAt == existing().executedAt && incoming().diff(existing()).affectedKeys().hasOnly(['erroresPendientes', 'porcentajeCalidad', 'resumen']);
+      allow delete: if isValidId(auditId) && isAdmin();
+    }
+
+    // Quality Observations with immutable original value traceability
+    match /quality_observations/{observationId} {
+      allow get: if isValidId(observationId) && isSignedIn() && existing().origen in ['analitico', 'presupuestal'];
+      allow list: if isSignedIn() && resource.data.origen in ['analitico', 'presupuestal'];
+      allow create: if isValidId(observationId) && isAdmin() && isValidQualityObservation(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isValidId(observationId) && isAdmin() && isValidQualityObservation(incoming())
+        && incoming().auditId == existing().auditId
+        && incoming().origen == existing().origen
+        && incoming().campo == existing().campo
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['estado', 'notaResolucion', 'resolvedBy', 'resolvedAt']);
+      allow delete: if isValidId(observationId) && isAdmin();
+    }
+
+    // Sync logs
+    match /sync_logs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && existing().tipoDisparo in ['automatico', 'manual'];
+      allow list: if isSignedIn() && resource.data.tipoDisparo in ['automatico', 'manual'];
+      allow create: if isValidId(logId) && isAdmin() && isValidSyncLog(incoming()) && incoming().executedBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // Data source configurations
+    match /data_sources/{sourceId} {
+      allow get: if isValidId(sourceId) && isSignedIn() && existing().tipo in ['analitico', 'presupuestal', 'asistente'];
+      allow list: if isSignedIn() && resource.data.tipo in ['analitico', 'presupuestal', 'asistente'];
+      allow create: if isValidId(sourceId) && isAdmin() && isValidDataSource(incoming()) && incoming().updatedBy == request.auth.uid;
+      allow update: if isValidId(sourceId) && isAdmin() && isValidDataSource(incoming()) && incoming().updatedBy == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'url', 'habilitada', 'requiereAutenticacion', 'cronProgramado', 'ultimoEstado', 'ultimaRevision', 'updatedAt', 'updatedBy']);
+      allow delete: if isValidId(sourceId) && isAdmin();
+    }
+  }
+}
